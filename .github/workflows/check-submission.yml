@@ -59,9 +59,19 @@ jobs:
             const { owner, repo } = context.repo;
             const issue_number = context.payload.pull_request.number;
 
+            // URL scheme and host are case-insensitive; path/query spelling is not.
+            const endpointKey = raw => {
+              const parts = raw.match(/^(https):\/\/([^/?#\\]+)([^#\\]*)$/i);
+              if (!parts) return null;
+              let url;
+              try { url = new URL(raw); } catch { return null; }
+              if (!url.hostname || url.username || url.password) return null;
+              const tail = parts[3];
+              return `https://${url.host}${tail.startsWith('/') ? tail : '/' + tail}`;
+            };
             const readme = fs.readFileSync('README.md', 'utf8');
             const existingEndpoints = new Set(
-              [...readme.matchAll(/`(https:\/\/[^`\s]+)`/g)].map(m => m[1].replace(/\/+$/, '').toLowerCase())
+              [...readme.matchAll(/`(https:\/\/[^`\s]+)`/gi)].map(m => endpointKey(m[1])).filter(Boolean)
             );
 
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -81,7 +91,7 @@ jobs:
               .map(l => l.slice(1));
 
             // Reassemble multi-line entries from the diff
-            const HEAD = /^-\s*\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)\s+`(https?:\/\/[^`\s]+)`\s*$/;
+            const HEAD = /^-\s*\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)\s+`(https?:\/\/[^`\s]+)`\s*$/i;
             const BADGE = /^\s+\[!\[[^\]]*\]\(https:\/\/glama\.ai\/mcp\/connectors\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)\/badges\/score\.svg\)\]\(([^)\s]+)\)\s*$/;
             const MARKS = /^\s+([🔓🔑🔐][\s\S]*?)\s+-\s+(\S.*)$/u;
 
@@ -102,19 +112,16 @@ jobs:
             const AUTH = ['🔓', '🔑', '🔐'];
             const seen = new Set(existingEndpoints);
             const failures = [];
-            const endpointKey = url => url.replace(/\/+$/, '').toLowerCase();
             for (const [i, e] of entries.entries()) {
               const key = endpointKey(e.endpoint);
-              if (seen.has(key)) {
-                core.notice(`Entry ${i + 1}: endpoint is already listed or repeated; review before merging.`);
-                continue;
-              }
-              seen.add(key);
               const fail = reason => failures.push(`Entry ${i + 1}: ${reason}`);
-              let endpoint;
-              try { endpoint = new URL(e.endpoint); } catch {}
-              if (!endpoint || endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.hash) {
+              if (!key) {
                 fail('endpoint must be HTTPS without URL credentials or a fragment');
+              } else {
+                if (seen.has(key)) {
+                  core.notice(`Entry ${i + 1}: endpoint is already listed or repeated; review before merging.`);
+                }
+                seen.add(key);
               }
               if (!e.badge) fail('missing or invalid Glama connector badge');
               if (!e.marks || !e.desc) {
