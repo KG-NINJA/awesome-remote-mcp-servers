@@ -11,7 +11,7 @@ This list is for **remote** MCP servers: servers the provider hosts, that you co
 
 A submission must:
 
-* **Be reachable at a public URL.** The endpoint has to answer an MCP `initialize` request. CI checks this on every PR.
+* **Be reachable at a public URL.** The endpoint has to answer an MCP `initialize` request. CI checks entry format only; maintainers verify the handshake separately before merging.
 * **Be usable by anyone.** Public sign-up is fine. Private, invite-only, and single-tenant endpoints are not.
 * **Speak Streamable HTTP or SSE.** Anything that needs a local process is out of scope — send those to [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers).
 * **Be listed as a [Glama connector](https://glama.ai/mcp/connectors).** Every entry carries the connector badge. See [below](#glama-connector-badge).
@@ -53,7 +53,7 @@ To get one, list your server at [glama.ai/mcp/connectors](https://glama.ai/mcp/c
 [![NAME MCP connector](https://glama.ai/mcp/connectors/NAMESPACE/NAME/badges/score.svg)](https://glama.ai/mcp/connectors/NAMESPACE/NAME)
 ```
 
-`NAMESPACE/NAME` is the reverse-DNS identifier from your connector's URL — for example `io.tseha/tseha`. CI verifies the connector exists; a badge pointing at a missing connector will fail the check.
+`NAMESPACE/NAME` is the reverse-DNS identifier from your connector's URL — for example `io.tseha/tseha`. CI verifies the badge format and link pairing; maintainers verify that the connector exists before merging.
 
 The badge is required. PRs that add an entry without one are not merged.
 
@@ -71,7 +71,7 @@ The badge is required. PRs that add an entry without one are not merged.
 4. Edit `README.md`.
 5. Commit and push, then open a pull request describing what the server does.
 
-CI will label your PR with what it found — whether the endpoint answered, which auth it detected, and whether the badge is present and resolves. If a check disagrees with your entry, fix the entry rather than the check.
+CI reports static format issues in the check log, without contacting any URL from the PR. Maintainers separately verify endpoint reachability, authentication and badge existence before merging. Do not treat old endpoint labels as evidence of a current check.
 
 If you need help, ask in the PR or on [Discord](https://glama.ai/mcp/discord).
 
